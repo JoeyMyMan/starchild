@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星星的孩子 - 形状识别游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #5a67d8;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 16px;
+        }
+
+        .stars {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .game-area {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .shape-display {
+            margin-bottom: 20px;
+        }
+
+        .shape-display h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .shape-image {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .shape-image:hover {
+            transform: scale(1.05);
+        }
+
+        .shape-image img {
+            max-width: 80%;
+            max-height: 80%;
+        }
+
+        .upload-area {
+            border: 3px dashed #a0aec0;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f7fafc;
+        }
+
+        .upload-area:hover {
+            border-color: #5a67d8;
+            background: #edf2f7;
+        }
+
+        .upload-area.dragover {
+            border-color: #5a67d8;
+            background: #e6fffa;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #4a5568;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #a0aec0;
+            font-size: 14px;
+        }
+
+        #fileInput, #cameraInput {
+            display: none;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .preview-area {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .preview-area img {
+            max-width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .result-area {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        .result-area.success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .result-area.error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .result-area.loading {
+            background: #e6fffa;
+            color: #234e52;
+        }
+
+        .result-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .result-text {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #b2f5ea;
+            border-top: 4px solid #319795;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #a0aec0;
+            font-size: 14px;
+        }
+
+        .instructions {
+            background: #fffaf0;
+            border-left: 4px solid #ed8936;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .instructions h3 {
+            color: #c05621;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            color: #744210;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .shape-image {
+                width: 120px;
+                height: 120px;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="stars">🌟 ⭐ ✨</div>
+            <h1>星星的孩子</h1>
+            <p>形状识别认知训练游戏</p>
+        </div>
+
+        <div class="instructions">
+            <h3>🎮 游戏玩法</h3>
+            <ol>
+                <li>看看下面显示的形状（圆、方、三角）</li>
+                <li>在生活中找到相似的物体</li>
+                <li>拍照上传，看看识别是否正确</li>
+                <li>获得星星奖励！</li>
+            </ol>
+        </div>
+
+        <div class="game-area">
+            <div class="shape-display">
+                <h2>找到这个形状：</h2>
+                <div class="shape-image" id="shapeImage">
+                    <img src="" alt="目标形状" id="targetShape">
+                </div>
+            </div>
+
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">点击拍照或上传图片</div>
+                <div class="upload-hint">支持拖拽上传</div>
+            </div>
+
+            <input type="file" id="fileInput" accept="image/*">
+            <input type="file" id="cameraInput" accept="image/*" capture="environment">
+
+            <div class="preview-area" id="previewArea">
+                <p style="margin-bottom: 10px; color: #4a5568;">你拍摄的照片：</p>
+                <img id="previewImage" src="" alt="预览">
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-primary" id="cameraBtn">📷 拍照</button>
+                <button class="btn btn-secondary" id="uploadBtn">📁 上传</button>
+            </div>
+
+            <button class="btn btn-primary" id="submitBtn" style="width: 100%; margin-top: 15px; display: none;">
+                🚀 开始识别
+            </button>
+
+            <button class="btn btn-secondary" id="newGameBtn" style="width: 100%; margin-top: 15px;">
+                🎲 换一个形状
+            </button>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-text" id="resultText"></div>
+        </div>
+
+        <div class="footer">
+            <p>为自闭症儿童设计的认知训练游戏 ❤️</p>
+            <p style="margin-top: 5px; font-size: 12px;">CVModule 状态: <span id="apiStatus">检查中...</span></p>
+        </div>
+    </div>
+
+    <script>
+        // 形状配置
+        const SHAPES = [
+            { key: 'r', name: '圆形', file: 'round.png', icon: '🔴' },
+            { key: 's', name: '正方形', file: 'square.png', icon: '⬜' },
+            { key: 't', name: '三角形', file: 'triangle.png', icon: '🔺' }
+        ];
+
+        // API 配置
+        const API_URL = 'http://localhost:1337';
+
+        // 当前形状
+        let currentShape = null;
+        let selectedFile = null;
+
+        // DOM 元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const cameraInput = document.getElementById('cameraInput');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const previewArea = document.getElementById('previewArea');
+        const previewImage = document.getElementById('previewImage');
+        const resultArea = document.getElementById('resultArea');
+        const resultIcon = document.getElementById('resultIcon');
+        const resultText = document.getElementById('resultText');
+        const targetShape = document.getElementById('targetShape');
+        const apiStatus = document.getElementById('apiStatus');
+
+        // 初始化
+        async function init() {
+            // 检查 API 状态
+            await checkApiStatus();
+
+            // 随机选择一个形状
+            selectRandomShape();
+
+            // 绑定事件
+            bindEvents();
+        }
+
+        // 检查 API 状态
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_URL}/index`);
+                if (response.ok) {
+                    apiStatus.textContent = '✅ 已连接';
+                    apiStatus.style.color = '#38a169';
+                } else {
+                    throw new Error('API 错误');
+                }
+            } catch (error) {
+                apiStatus.textContent = '❌ 未连接 (请确保 CVModule 服务已启动)';
+                apiStatus.style.color = '#e53e3e';
+            }
+        }
+
+        // 随机选择形状
+        function selectRandomShape() {
+            currentShape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+            targetShape.src = `../CVModule/core/${currentShape.file}`;
+            targetShape.alt = currentShape.name;
+
+            // 重置状态
+            resetGame();
+        }
+
+        // 重置游戏状态
+        function resetGame() {
+            selectedFile = null;
+            previewArea.style.display = 'none';
+            submitBtn.style.display = 'none';
+            resultArea.style.display = 'none';
+            resultArea.className = 'result-area';
+            uploadArea.style.display = 'block';
+            document.querySelector('.buttons').style.display = 'flex';
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 点击上传区域
+            uploadArea.addEventListener('click', () => fileInput.click());
+
+            // 相机按钮
+            cameraBtn.addEventListener('click', () => cameraInput.click());
+
+            // 上传按钮
+            uploadBtn.addEventListener('click', () => fileInput.click());
+
+            // 文件选择
+            fileInput.addEventListener('change', handleFileSelect);
+            cameraInput.addEventListener('change', handleFileSelect);
+
+            // 拖拽上传
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+
+            // 提交识别
+            submitBtn.addEventListener('click', submitRecognition);
+
+            // 新游戏
+            newGameBtn.addEventListener('click', selectRandomShape);
+        }
+
+        // 处理文件选择
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        // 处理文件
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showResult('error', '❌', '请选择图片文件');
+                return;
+            }
+
+            selectedFile = file;
+
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewArea.style.display = 'block';
+                uploadArea.style.display = 'none';
+                document.querySelector('.buttons').style.display = 'none';
+                submitBtn.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 提交识别
+        async function submitRecognition() {
+            if (!selectedFile) return;
+
+            showResult('loading', '', '正在识别中...');
+            submitBtn.disabled = true;
+
+            try {
+                // 将文件转换为 base64
+                const base64 = await fileToBase64(selectedFile);
+
+                // 发送请求
+                const response = await fetch(`${API_URL}/api/getPrediction`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        gt: currentShape.key,
+                        img_b64: base64.split(',')[1]  // 移除 data:image/... 前缀
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.status === 0) {
+                    // 识别成功
+                    const isMatch = data.message === true;
+                    if (isMatch) {
+                        showResult('success', '🎉', '太棒了！答对了！获得一颗星星 ⭐');
+                    } else {
+                        showResult('error', '💪', '还差一点点，继续加油呀！');
+                    }
+
+                    // 显示识别结果图片
+                    if (data.data) {
+                        previewImage.src = `data:image/jpeg;base64,${data.data}`;
+                    }
+                } else {
+                    showResult('error', '❌', '识别失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('识别错误:', error);
+                showResult('error', '❌', '识别失败，请确保 CVModule 服务正在运行');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.style.display = 'none';
+                newGameBtn.textContent = '🎲 再玩一次';
+            }
+        }
+
+        // 文件转 base64
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 显示结果
+        function showResult(type, icon, text) {
+            resultArea.style.display = 'block';
+            resultArea.className = `result-area ${type}`;
+
+            if (type === 'loading') {
+                resultIcon.innerHTML = '<div class="loading-spinner"></div>';
+            } else {
+                resultIcon.textContent = icon;
+            }
+            resultText.textContent = text;
+        }
+
+        // 启动
+        init();
+    </script>
+</body>
+</html>
